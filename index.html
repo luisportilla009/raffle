@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Raffle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            position: absolute;
+            animation: confetti-fall 3s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            text-align: center;
+            z-index: 10;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0,0,0,0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .display-area {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 60px 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin: 30px 0;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .number-display {
+            font-size: 8em;
+            font-weight: bold;
+            color: #667eea;
+            text-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
+            animation: number-glow 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes number-glow {
+            from { text-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            to { text-shadow: 0 0 40px rgba(102, 126, 234, 0.8), 0 0 60px rgba(102, 126, 234, 0.6); }
+        }
+
+        .rolling {
+            /* No animation - we handle this in JS */
+        }
+
+        .winner {
+            animation: winner-announce 1s ease-out forwards;
+            color: #f59e0b !important;
+        }
+
+        @keyframes winner-announce {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .status-text {
+            font-size: 1.5em;
+            color: #555;
+            margin-top: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 20px 50px;
+            font-size: 1.5em;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+        }
+
+        .btn-draw {
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            color: white;
+        }
+
+        .btn-draw:hover:not(:disabled) {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .btn-draw:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-setup {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-setup:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .setup-panel {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1em;
+            margin: 10px 0;
+            min-height: 150px;
+        }
+
+        .info {
+            color: white;
+            margin-top: 20px;
+            font-size: 1.2em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            animation: firework 1s ease-out forwards;
+        }
+
+        @keyframes firework {
+            0% {
+                transform: translate(0, 0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--x), var(--y));
+                opacity: 0;
+            }
+        }
+
+        .floating-numbers {
+            position: absolute;
+            font-size: 2em;
+            color: rgba(102, 126, 234, 0.3);
+            font-weight: bold;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-20px) translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 UNIVERSITY RAFFLE 🎉</h1>
+        
+        <div class="setup-panel" id="setupPanel">
+            <h2>Setup Raffle Numbers</h2>
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 1.2em; font-weight: bold; display: block; margin-bottom: 10px;">Number of Prizes:</label>
+                <input type="number" id="prizesInput" value="3" min="1" style="padding: 10px; font-size: 1.2em; border: 2px solid #667eea; border-radius: 10px; width: 150px;">
+            </div>
+            <p>Enter ticket numbers (one per line or comma-separated):</p>
+            <textarea id="numbersInput" placeholder="1001, 1002, 1003&#10;or one per line...">1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020</textarea>
+            <button class="btn-setup" onclick="setupRaffle()">Start Raffle</button>
+        </div>
+
+        <div class="display-area" id="displayArea" style="display:none;">
+            <div class="number-display" id="numberDisplay">READY</div>
+            <div class="status-text" id="statusText">Press Draw to start!</div>
+        </div>
+
+        <div class="controls" id="controls" style="display:none;">
+            <button class="btn-draw" id="drawBtn" onclick="drawNumber()">🎲 DRAW NUMBER</button>
+        </div>
+
+        <div class="info" id="info" style="display:none;">
+            Remaining tickets: <span id="remaining">0</span> | 
+            Prizes left: <span id="prizesLeft">0</span>
+        </div>
+    </div>
+
+    <audio id="bgMusic" loop>
+        <source src="https://cdnjs.cloudflare.com/ajax/libs/audiojs/1.0.1/audio.min.js" type="audio/mpeg">
+    </audio>
+
+    <script>
+        let availableNumbers = [];
+        let isDrawing = false;
+        let drawInterval;
+        let totalPrizes = 0;
+        let prizesDrawn = 0;
+        
+        // Simple beep sounds using Web Audio API
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(frequency, duration, type = 'standby') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playStandbyMusic() {
+            playTone(523.25, 0.2); // C5
+            setTimeout(() => playTone(659.25, 0.2), 200); // E5
+            setTimeout(() => playTone(783.99, 0.2), 400); // G5
+        }
+
+        function playSearchingMusic() {
+            const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+            let i = 0;
+            const searchInterval = setInterval(() => {
+                if (!isDrawing) {
+                    clearInterval(searchInterval);
+                    return;
+                }
+                playTone(notes[i % notes.length], 0.05);
+                i++;
+            }, 100);
+        }
+
+        function playWinnerMusic() {
+            const melody = [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 880.00, 1046.50];
+            melody.forEach((note, i) => {
+                setTimeout(() => playTone(note, 0.3), i * 150);
+            });
+        }
+
+        function setupRaffle() {
+            const input = document.getElementById('numbersInput').value;
+            const prizesInputValue = parseInt(document.getElementById('prizesInput').value);
+            
+            const numbers = input.split(/[\n,]+/)
+                .map(n => n.trim())
+                .filter(n => n.length > 0);
+            
+            if (numbers.length === 0) {
+                alert('Please enter at least one number!');
+                return;
+            }
+
+            if (prizesInputValue < 1) {
+                alert('Please enter a valid number of prizes!');
+                return;
+            }
+
+            if (prizesInputValue > numbers.length) {
+                alert('Number of prizes cannot exceed available tickets!');
+                return;
+            }
+
+            availableNumbers = [...new Set(numbers)];
+            totalPrizes = prizesInputValue;
+            prizesDrawn = 0;
+            
+            document.getElementById('setupPanel').style.display = 'none';
+            document.getElementById('displayArea').style.display = 'flex';
+            document.getElementById('controls').style.display = 'flex';
+            document.getElementById('info').style.display = 'block';
+            document.getElementById('remaining').textContent = availableNumbers.length;
+            document.getElementById('prizesLeft').textContent = totalPrizes;
+            
+            playStandbyMusic();
+            setInterval(playStandbyMusic, 1000);
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 50);
+            }
+        }
+
+        function createFireworks(x, y) {
+            for (let i = 0; i < 30; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.left = x + 'px';
+                firework.style.top = y + 'px';
+                firework.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                
+                const angle = (Math.PI * 2 * i) / 30;
+                const velocity = 100 + Math.random() * 100;
+                firework.style.setProperty('--x', Math.cos(angle) * velocity + 'px');
+                firework.style.setProperty('--y', Math.sin(angle) * velocity + 'px');
+                
+                document.body.appendChild(firework);
+                setTimeout(() => firework.remove(), 1000);
+            }
+        }
+
+        function drawNumber() {
+            if (isDrawing || availableNumbers.length === 0 || prizesDrawn >= totalPrizes) return;
+            
+            if (availableNumbers.length === 0) {
+                alert('No more numbers available!');
+                return;
+            }
+
+            isDrawing = true;
+            const drawBtn = document.getElementById('drawBtn');
+            const numberDisplay = document.getElementById('numberDisplay');
+            const statusText = document.getElementById('statusText');
+            
+            drawBtn.disabled = true;
+            numberDisplay.classList.add('rolling');
+            statusText.textContent = 'DRAWING...';
+            
+            playSearchingMusic();
+
+            const duration = 10000; // 10 seconds
+            const startTime = Date.now();
+            let lastUpdate = startTime;
+            
+            // Easing function for slowing down (ease-out cubic)
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+            
+            function animate() {
+                const currentTime = Date.now();
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Calculate delay based on progress (starts at ~20ms, ends at ~500ms)
+                const easedProgress = easeOutCubic(progress);
+                const currentDelay = 20 + (easedProgress * 480);
+                
+                if (currentTime - lastUpdate >= currentDelay) {
+                    const randomNum = availableNumbers[Math.floor(Math.random() * availableNumbers.length)];
+                    numberDisplay.textContent = randomNum;
+                    lastUpdate = currentTime;
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    // Selection complete
+                    const winnerIndex = Math.floor(Math.random() * availableNumbers.length);
+                    const winner = availableNumbers[winnerIndex];
+                    
+                    numberDisplay.textContent = winner;
+                    numberDisplay.classList.remove('rolling');
+                    numberDisplay.classList.add('winner');
+                    statusText.textContent = '🎊 WINNER! 🎊';
+                    
+                    availableNumbers.splice(winnerIndex, 1);
+                    prizesDrawn++;
+                    
+                    document.getElementById('remaining').textContent = availableNumbers.length;
+                    document.getElementById('prizesLeft').textContent = totalPrizes - prizesDrawn;
+                    
+                    createConfetti();
+                    createFireworks(window.innerWidth / 2, window.innerHeight / 2);
+                    playWinnerMusic();
+                    
+                    setTimeout(() => {
+                        numberDisplay.classList.remove('winner');
+                        
+                        if (prizesDrawn >= totalPrizes) {
+                            statusText.textContent = '🎉 All prizes drawn! Raffle complete! 🎉';
+                            drawBtn.disabled = true;
+                        } else if (availableNumbers.length === 0) {
+                            statusText.textContent = 'No more tickets available!';
+                            drawBtn.disabled = true;
+                        } else {
+                            statusText.textContent = 'Ready for next draw!';
+                            drawBtn.disabled = false;
+                        }
+                        
+                        isDrawing = false;
+                    }, 5000);
+                }
+            }
+            
+            requestAnimationFrame(animate);
+        }
+    </script>
+</body>
+</html>
