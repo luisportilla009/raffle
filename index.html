@@ -178,8 +178,8 @@
 
         .firework {
             position: absolute;
-            width: 5px;
-            height: 5px;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
             animation: firework 1s ease-out forwards;
         }
@@ -211,37 +211,33 @@
 </head>
 <body>
     <div class="container">
-        <h1>🎉 UNIVERSITY RAFFLE 🎉</h1>
+        <h1 id="mainTitle">🎉 SORTEO FUCS 🎉</h1>
         
         <div class="setup-panel" id="setupPanel">
-            <h2>Setup Raffle Numbers</h2>
+            <h2>Configurar Números del Sorteo</h2>
             <div style="margin-bottom: 20px;">
-                <label style="font-size: 1.2em; font-weight: bold; display: block; margin-bottom: 10px;">Number of Prizes:</label>
+                <label style="font-size: 1.2em; font-weight: bold; display: block; margin-bottom: 10px;">Número de Premios:</label>
                 <input type="number" id="prizesInput" value="3" min="1" style="padding: 10px; font-size: 1.2em; border: 2px solid #667eea; border-radius: 10px; width: 150px;">
             </div>
-            <p>Enter ticket numbers (one per line or comma-separated):</p>
-            <textarea id="numbersInput" placeholder="1001, 1002, 1003&#10;or one per line...">1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020</textarea>
-            <button class="btn-setup" onclick="setupRaffle()">Start Raffle</button>
+            <p>Ingrese los números de boletos (uno por línea o separados por comas):</p>
+            <textarea id="numbersInput" placeholder="1001, 1002, 1003&#10;o uno por línea...">1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020</textarea>
+            <button class="btn-setup" onclick="setupRaffle()">Iniciar Sorteo</button>
         </div>
 
         <div class="display-area" id="displayArea" style="display:none;">
-            <div class="number-display" id="numberDisplay">READY</div>
-            <div class="status-text" id="statusText">Press Draw to start!</div>
+            <div class="number-display" id="numberDisplay">LISTO</div>
+            <div class="status-text" id="statusText">¡Presiona Sortear para comenzar!</div>
         </div>
 
         <div class="controls" id="controls" style="display:none;">
-            <button class="btn-draw" id="drawBtn" onclick="drawNumber()">🎲 DRAW NUMBER</button>
+            <button class="btn-draw" id="drawBtn" onclick="drawNumber()">🎲 SORTEAR</button>
         </div>
 
         <div class="info" id="info" style="display:none;">
-            Remaining tickets: <span id="remaining">0</span> | 
-            Prizes left: <span id="prizesLeft">0</span>
+            Boletos restantes: <span id="remaining">0</span> | 
+            Premios restantes: <span id="prizesLeft">0</span>
         </div>
     </div>
-
-    <audio id="bgMusic" loop>
-        <source src="https://cdnjs.cloudflare.com/ajax/libs/audiojs/1.0.1/audio.min.js" type="audio/mpeg">
-    </audio>
 
     <script>
         let availableNumbers = [];
@@ -249,52 +245,8 @@
         let drawInterval;
         let totalPrizes = 0;
         let prizesDrawn = 0;
-        
-        // Simple beep sounds using Web Audio API
-        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        
-        function playTone(frequency, duration, type = 'standby') {
-            const oscillator = audioContext.createOscillator();
-            const gainNode = audioContext.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(audioContext.destination);
-            
-            oscillator.frequency.value = frequency;
-            oscillator.type = 'sine';
-            
-            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
-            
-            oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + duration);
-        }
-
-        function playStandbyMusic() {
-            playTone(523.25, 0.2); // C5
-            setTimeout(() => playTone(659.25, 0.2), 200); // E5
-            setTimeout(() => playTone(783.99, 0.2), 400); // G5
-        }
-
-        function playSearchingMusic() {
-            const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
-            let i = 0;
-            const searchInterval = setInterval(() => {
-                if (!isDrawing) {
-                    clearInterval(searchInterval);
-                    return;
-                }
-                playTone(notes[i % notes.length], 0.05);
-                i++;
-            }, 100);
-        }
-
-        function playWinnerMusic() {
-            const melody = [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 880.00, 1046.50];
-            melody.forEach((note, i) => {
-                setTimeout(() => playTone(note, 0.3), i * 150);
-            });
-        }
+        let confettiInterval = null;
+        let fireworksInterval = null;
 
         function setupRaffle() {
             const input = document.getElementById('numbersInput').value;
@@ -305,17 +257,17 @@
                 .filter(n => n.length > 0);
             
             if (numbers.length === 0) {
-                alert('Please enter at least one number!');
+                alert('¡Por favor ingrese al menos un número!');
                 return;
             }
 
             if (prizesInputValue < 1) {
-                alert('Please enter a valid number of prizes!');
+                alert('¡Por favor ingrese un número válido de premios!');
                 return;
             }
 
             if (prizesInputValue > numbers.length) {
-                alert('Number of prizes cannot exceed available tickets!');
+                alert('¡El número de premios no puede exceder los boletos disponibles!');
                 return;
             }
 
@@ -323,23 +275,25 @@
             totalPrizes = prizesInputValue;
             prizesDrawn = 0;
             
+            // Clean up any previous celebrations
+            stopPermanentConfetti();
+            stopPeriodicFireworks();
+            
             document.getElementById('setupPanel').style.display = 'none';
             document.getElementById('displayArea').style.display = 'flex';
             document.getElementById('controls').style.display = 'flex';
             document.getElementById('info').style.display = 'block';
             document.getElementById('remaining').textContent = availableNumbers.length;
             document.getElementById('prizesLeft').textContent = totalPrizes;
-            
-            playStandbyMusic();
-            setInterval(playStandbyMusic, 1000);
         }
 
-        function createConfetti() {
-            for (let i = 0; i < 50; i++) {
+        function createConfetti(count = 50) {
+            for (let i = 0; i < count; i++) {
                 setTimeout(() => {
                     const confetti = document.createElement('div');
                     confetti.className = 'confetti';
                     confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '0px'; // Start from the top
                     confetti.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
                     confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
                     confetti.style.animationDelay = Math.random() * 0.5 + 's';
@@ -350,21 +304,68 @@
             }
         }
 
+        function startPermanentConfetti() {
+            // Clear any existing interval
+            if (confettiInterval) {
+                clearInterval(confettiInterval);
+            }
+            // Create confetti bursts every 2 seconds with fewer pieces to avoid performance issues
+            confettiInterval = setInterval(() => {
+                createConfetti(20);
+            }, 2000);
+            // Start immediately
+            createConfetti(20);
+        }
+
+        function stopPermanentConfetti() {
+            if (confettiInterval) {
+                clearInterval(confettiInterval);
+                confettiInterval = null;
+            }
+        }
+
+        function startPeriodicFireworks() {
+            // Clear any existing interval
+            if (fireworksInterval) {
+                clearInterval(fireworksInterval);
+            }
+            // Create fireworks every 3 seconds
+            fireworksInterval = setInterval(() => {
+                createFireworks(window.innerWidth / 2, window.innerHeight / 2);
+            }, 3000);
+            // Start immediately
+            createFireworks(window.innerWidth / 2, window.innerHeight / 2);
+        }
+
+        function stopPeriodicFireworks() {
+            if (fireworksInterval) {
+                clearInterval(fireworksInterval);
+                fireworksInterval = null;
+            }
+        }
+
         function createFireworks(x, y) {
-            for (let i = 0; i < 30; i++) {
-                const firework = document.createElement('div');
-                firework.className = 'firework';
-                firework.style.left = x + 'px';
-                firework.style.top = y + 'px';
-                firework.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
-                
-                const angle = (Math.PI * 2 * i) / 30;
-                const velocity = 100 + Math.random() * 100;
-                firework.style.setProperty('--x', Math.cos(angle) * velocity + 'px');
-                firework.style.setProperty('--y', Math.sin(angle) * velocity + 'px');
-                
-                document.body.appendChild(firework);
-                setTimeout(() => firework.remove(), 1000);
+            // Create multiple bursts for better effect
+            for (let burst = 0; burst < 3; burst++) {
+                setTimeout(() => {
+                    for (let i = 0; i < 30; i++) {
+                        const firework = document.createElement('div');
+                        firework.className = 'firework';
+                        firework.style.position = 'fixed';
+                        firework.style.left = '50%';
+                        firework.style.top = '50%';
+                        firework.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                        firework.style.zIndex = '1000';
+                        
+                        const angle = (Math.PI * 2 * i) / 30;
+                        const velocity = 250 + Math.random() * 200;
+                        firework.style.setProperty('--x', Math.cos(angle) * velocity + 'px');
+                        firework.style.setProperty('--y', Math.sin(angle) * velocity + 'px');
+                        
+                        document.body.appendChild(firework);
+                        setTimeout(() => firework.remove(), 1000);
+                    }
+                }, burst * 300);
             }
         }
 
@@ -372,7 +373,7 @@
             if (isDrawing || availableNumbers.length === 0 || prizesDrawn >= totalPrizes) return;
             
             if (availableNumbers.length === 0) {
-                alert('No more numbers available!');
+                alert('¡No hay más números disponibles!');
                 return;
             }
 
@@ -383,13 +384,15 @@
             
             drawBtn.disabled = true;
             numberDisplay.classList.add('rolling');
-            statusText.textContent = 'DRAWING...';
-            
-            playSearchingMusic();
+            statusText.textContent = 'SORTEANDO...';
 
-            const duration = 10000; // 10 seconds
+            const duration = 10000; // 20 seconds
             const startTime = Date.now();
             let lastUpdate = startTime;
+            
+            // Pre-select the winner
+            const winnerIndex = Math.floor(Math.random() * availableNumbers.length);
+            const winner = availableNumbers[winnerIndex];
             
             // Easing function for slowing down (ease-out cubic)
             function easeOutCubic(t) {
@@ -405,7 +408,8 @@
                 const easedProgress = easeOutCubic(progress);
                 const currentDelay = 20 + (easedProgress * 480);
                 
-                if (currentTime - lastUpdate >= currentDelay) {
+                if (currentTime - lastUpdate >= currentDelay && progress < 1) {
+                    // Show random numbers while animating
                     const randomNum = availableNumbers[Math.floor(Math.random() * availableNumbers.length)];
                     numberDisplay.textContent = randomNum;
                     lastUpdate = currentTime;
@@ -414,41 +418,57 @@
                 if (progress < 1) {
                     requestAnimationFrame(animate);
                 } else {
-                    // Selection complete
-                    const winnerIndex = Math.floor(Math.random() * availableNumbers.length);
-                    const winner = availableNumbers[winnerIndex];
-                    
-                    numberDisplay.textContent = winner;
-                    numberDisplay.classList.remove('rolling');
-                    numberDisplay.classList.add('winner');
-                    statusText.textContent = '🎊 WINNER! 🎊';
-                    
-                    availableNumbers.splice(winnerIndex, 1);
-                    prizesDrawn++;
-                    
-                    document.getElementById('remaining').textContent = availableNumbers.length;
-                    document.getElementById('prizesLeft').textContent = totalPrizes - prizesDrawn;
-                    
-                    createConfetti();
-                    createFireworks(window.innerWidth / 2, window.innerHeight / 2);
-                    playWinnerMusic();
-                    
+                    // Animation duration complete - now show the winner with dramatic pause
+                    // This pause creates the illusion that another number might appear
                     setTimeout(() => {
-                        numberDisplay.classList.remove('winner');
+                        numberDisplay.textContent = winner;
+                        lastUpdate = currentTime;
                         
-                        if (prizesDrawn >= totalPrizes) {
-                            statusText.textContent = '🎉 All prizes drawn! Raffle complete! 🎉';
-                            drawBtn.disabled = true;
-                        } else if (availableNumbers.length === 0) {
-                            statusText.textContent = 'No more tickets available!';
-                            drawBtn.disabled = true;
-                        } else {
-                            statusText.textContent = 'Ready for next draw!';
-                            drawBtn.disabled = false;
-                        }
-                        
-                        isDrawing = false;
-                    }, 5000);
+                        // Another dramatic pause before announcing the winner
+                        setTimeout(() => {
+                            numberDisplay.classList.remove('rolling');
+                            numberDisplay.classList.add('winner');
+                            statusText.textContent = '🎊 ¡GANADOR! 🎊';
+                            
+                            availableNumbers.splice(winnerIndex, 1);
+                            prizesDrawn++;
+                            
+                            document.getElementById('remaining').textContent = availableNumbers.length;
+                            document.getElementById('prizesLeft').textContent = totalPrizes - prizesDrawn;
+                            
+                            createConfetti();
+                            createFireworks(window.innerWidth / 2, window.innerHeight / 2);
+                            
+                            setTimeout(() => {
+                                const allPrizesDrawn = prizesDrawn >= totalPrizes;
+                                
+                                if (allPrizesDrawn) {
+                                    // Keep winner class for final winner
+                                    mainTitle = document.getElementById('mainTitle');
+                                    mainTitle.textContent = '🎉 ¡FELICITACIONES! 🎉';
+                                    statusText.textContent = '🎉 ¡Todos los premios sorteados! ¡Sorteo completo! 🎉';
+                                    drawBtn.disabled = true;
+                                    
+                                    // Start permanent celebrations
+                                    startPermanentConfetti();
+                                    startPeriodicFireworks();
+                                } else {
+                                    // Remove winner class for non-final winners
+                                    numberDisplay.classList.remove('winner');
+                                    
+                                    if (availableNumbers.length === 0) {
+                                        statusText.textContent = '¡No hay más boletos disponibles!';
+                                        drawBtn.disabled = true;
+                                    } else {
+                                        statusText.textContent = '¡Listo para el siguiente sorteo!';
+                                        drawBtn.disabled = false;
+                                    }
+                                }
+                                
+                                isDrawing = false;
+                            }, 5000);
+                        }, duration*0.08); // Pause before announcing winner (creates suspense)
+                    }, duration*0.06); // Pause that exceeds the normal cycling delay (creates tension)
                 }
             }
             
